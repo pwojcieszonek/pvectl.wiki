@@ -1,0 +1,287 @@
+# Command Reference
+
+Quick reference for all pvectl commands. Run `pvectl help <command>` for full details.
+
+**Syntax:** `pvectl <command> <resource_type> [ID...] [--flags]`
+
+## Global Flags
+
+| Flag | Short | Description | Default |
+|------|-------|-------------|---------|
+| `--output FORMAT` | `-o` | Output format: `table`, `json`, `yaml`, `wide` | `table` |
+| `--verbose` | `-v` | Verbose output for debugging | off |
+| `--config FILE` | `-c` | Path to configuration file | `~/.pvectl/config` |
+| `--[no-]color` | | Force or disable colored output | auto (TTY) |
+
+## Information
+
+### get -- List resources
+
+| Resource | Aliases | | Resource | Aliases |
+|----------|---------|---|----------|---------|
+| `nodes` | `node` | | `snapshots` | `snap` |
+| `vms` | `vm` | | `backups` | `backup` |
+| `containers` | `ct`, `cts` | | `templates` | `template` |
+| `storage` | `stor` | | `tasks` | `task` |
+
+| Flag | Description |
+|------|-------------|
+| `--node NODE` | Filter by node |
+| `--vmid VMID` | Filter by VM/CT ID (repeatable) |
+| `--storage STORAGE` | Filter by storage (backups) |
+| `-w`, `--watch` | Auto-refresh mode |
+| `--watch-interval SEC` | Refresh interval (default: 2) |
+| `--limit N` | Max entries (default: 50, tasks) |
+| `--since`, `--until` | Time range (YYYY-MM-DD or epoch, tasks) |
+| `--type TYPE` | Task type filter |
+| `--status STATUS` | Status filter (tasks) |
+| `--all-nodes` | Search all nodes (tasks) |
+
+```bash
+pvectl get vms -l status=running             # Running VMs only
+pvectl get containers --node pve1 -o json    # JSON output
+pvectl get nodes -w --watch-interval 5       # Watch mode
+pvectl get tasks --type vzdump --since 2026-01-01
+```
+
+See also: [Selectors & Filtering](Selectors-and-Filtering), [Output Formats](Output-Formats)
+
+### describe -- Detailed resource info
+
+```
+pvectl describe RESOURCE_TYPE NAME [--node NODE] [--vmid VMID]
+```
+
+Types: `node NAME`, `vm VMID`, `container VMID`, `storage NAME`, `snapshot NAME`
+
+```bash
+pvectl describe node pve1
+pvectl describe vm 100
+pvectl describe snapshot before-upgrade --vmid 100
+```
+
+### top -- Resource usage metrics
+
+Types: `nodes`, `vms`, `containers`. Flags: `--sort-by FIELD` (cpu/memory/disk/netin/netout/name/node), `--all` (include stopped).
+
+```bash
+pvectl top nodes
+pvectl top vms --sort-by cpu
+```
+
+### logs -- Task history, syslog, journal
+
+| Type | ID | Source |
+|------|-----|--------|
+| `vm`, `container` | VMID | Task history |
+| `node` | NAME | Syslog (or `--journal`) |
+| `task` | UPID | Task detail log |
+
+Flags: `--limit N`, `--since`/`--until`, `--type`, `--status`, `--service` (syslog), `--journal` (node), `--all-nodes` (VM/CT).
+
+```bash
+pvectl logs node pve1 --journal
+pvectl logs vm 100 --all-nodes --type vzdump
+pvectl logs task UPID:pve1:000ABC:...
+```
+
+### ping -- Connectivity check
+
+Exit code 0 = connected, 4 = error.
+
+```bash
+pvectl ping              # Simple check
+pvectl ping -o wide      # With latency
+```
+
+## Lifecycle
+
+All lifecycle commands support: `--timeout SEC`, `--async`, `--wait`, `--all` (`-A`), `--node` (`-n`), `--yes` (`-y`), `--fail-fast`, `-l SELECTOR`. See [Selectors](Selectors-and-Filtering).
+
+| Command | Description | Resource types |
+|---------|-------------|----------------|
+| **start** | Start VMs or containers | `vm`, `ct` |
+| **stop** | Hard stop (power off) | `vm`, `ct` |
+| **shutdown** | Graceful ACPI shutdown | `vm`, `ct` |
+| **restart** | Reboot | `vm`, `ct` |
+| **reset** | Hard reset (reset button) | `vm` only |
+| **suspend** | Hibernate (save memory to disk) | `vm` only |
+| **resume** | Resume from hibernation | `vm` only |
+
+```bash
+pvectl start vm 100
+pvectl stop ct 200 201
+pvectl shutdown vm --all --node pve1 -l status=running --yes
+pvectl restart vm 100 --wait --timeout 120
+pvectl reset vm 100 101 102
+pvectl suspend vm 100
+pvectl resume vm 100
+```
+
+## CRUD
+
+### create -- Create resources
+
+```
+pvectl create vm [ID] [--flags]          pvectl create snapshot NAME [--flags]
+pvectl create container [ID] [--flags]   pvectl create backup ID... [--flags]
+```
+
+**VM/container:** `--name`, `--hostname` (CT), `--ostemplate` (CT), `--rootfs` (CT), `--node`, `--cores`, `--memory`, `--disk` (repeatable), `--net` (repeatable), `--tags`, `--pool`, `--interactive`, `--dry-run`, `--start`
+
+**Backup:** `--storage` (required), `--mode` (snapshot/suspend/stop), `--compress` (zstd/gzip/lzo/0), `--protected`
+
+**Snapshot:** `--vmid` (repeatable; cluster-wide if omitted), `--vmstate`, `--description`
+
+```bash
+pvectl create vm 100 --name web --cores 4 --memory 8192 --disk storage=local-lvm,size=50G
+pvectl create container 200 --hostname nginx --ostemplate local:vztmpl/debian-12.tar.zst --rootfs storage=local-lvm,size=8G
+pvectl create backup 100 --storage nfs-backup --mode snapshot
+pvectl create snapshot before-upgrade --vmid 100 --vmid 101
+```
+
+### delete -- Delete resources
+
+```
+pvectl delete vm|container ID... [--flags]
+pvectl delete snapshot NAME [--flags]
+pvectl delete backup VOLID... [--flags]
+```
+
+Flags: `--yes` (`-y`, required), `--force` (`-f`, stop first), `--keep-disks`, `--purge`, `--all` (`-A`), `--node` (`-n`), `-l SELECTOR`.
+
+Snapshot: `--vmid` (repeatable), `--all` (delete ALL snapshots instead of by name).
+
+```bash
+pvectl delete vm 100 --yes
+pvectl delete vm 100 --force --keep-disks --yes
+pvectl delete snapshot before-upgrade --vmid 100 --yes
+pvectl delete snapshot --all --vmid 100 --yes
+pvectl delete backup local:backup/vzdump-qemu-100-2026_01_01.vma.zst --yes
+```
+
+### clone -- Clone VM or container
+
+Flags: `--name` (`-n`), `--newid`, `--target` (`-t`), `--storage` (`-s`), `--linked`, `--pool` (`-p`), `--cores`, `--memory`, `--yes` (`-y`).
+
+```bash
+pvectl clone vm 100 --name web-clone
+pvectl clone vm 100 --target pve2 --linked --name thin-clone
+pvectl clone ct 200 --name db-clone --memory 4096
+```
+
+### migrate -- Migrate to another node
+
+Flags: `--target` (`-t`, required), `--online`, `--restart` (CT only), `--target-storage`, `--all` (`-A`), `--node` (`-n`), `--timeout` (default: 600), `--yes` (`-y`).
+
+```bash
+pvectl migrate vm 100 --target pve2 --online
+pvectl migrate vm --all --node pve1 --target pve2 --yes
+pvectl migrate ct 200 --target pve2 --restart
+```
+
+### edit -- Edit configuration
+
+Flags: `--editor CMD` (default: `$EDITOR` or `vi`), `--dry-run`.
+
+```bash
+pvectl edit vm 100
+pvectl edit container 200 --editor nano
+pvectl edit vm 100 --dry-run
+```
+
+### template -- Convert to template (irreversible)
+
+Flags: `--yes` (`-y`), `--force` (`-f`, stop first), `--disk DISK` (VM only, e.g., `scsi0`).
+
+```bash
+pvectl template vm 100 --yes
+pvectl template vm 100 --force --yes
+pvectl template ct 200 --yes
+```
+
+## Snapshots & Backups
+
+### rollback -- Rollback to snapshot
+
+All changes since the snapshot are lost. Flags: `--yes` (`-y`, required), `--start`, `--timeout`, `--async`.
+
+```bash
+pvectl rollback snapshot 100 before-upgrade --yes
+pvectl rollback snapshot 100 before-upgrade --yes --start
+```
+
+### restore -- Restore from backup
+
+Flags: `--vmid` (required), `--storage`, `--force` (overwrite), `--start`, `--unique` (regenerate MACs/UUIDs), `--yes` (`-y`, required).
+
+```bash
+pvectl restore backup local:backup/vzdump-qemu-100-2026_01_01.vma.zst --vmid 200 --yes
+pvectl restore backup local:backup/vzdump-qemu-100-2026_01_01.vma.zst --vmid 100 --force --yes
+```
+
+## Disk Operations
+
+### resize disk -- Resize a disk (irreversible)
+
+```
+pvectl resize disk RESOURCE_TYPE ID DISK SIZE [--yes] [--node NODE]
+```
+
+DISK: `scsi0`, `virtio0`, `ide0` (VMs); `rootfs`, `mp0` (containers). SIZE: absolute (`50G`) or relative (`+10G`).
+
+```bash
+pvectl resize disk vm 100 scsi0 +10G
+pvectl resize disk ct 200 rootfs +5G
+```
+
+## Interactive
+
+### console -- Terminal session via WebSocket
+
+Flags: `--node` (`-n`), `--user`, `--password`. Requires session auth (username/password). Disconnect: `Ctrl+]`.
+
+```bash
+pvectl console vm 100
+pvectl console ct 200
+```
+
+## Configuration
+
+All subcommands under `pvectl config`. See [Configuration Guide](Configuration-Guide).
+
+| Subcommand | Description |
+|------------|-------------|
+| `config view` | Display config (secrets masked) |
+| `config get-contexts` | List all contexts (active marked `*`) |
+| `config use-context NAME` | Switch active context |
+| `config set-context NAME` | Create/modify context (`--cluster`, `--user`, `--default-node`) |
+| `config set-cluster NAME` | Create/modify cluster (`--server`, `--certificate-authority`, `--insecure-skip-tls-verify`) |
+| `config set-credentials NAME` | Create/modify credentials (`--token-id`, `--token-secret`, `--username`, `--password`) |
+
+```bash
+pvectl config view
+pvectl config get-contexts
+pvectl config use-context production
+pvectl config set-cluster prod --server=https://pve.example.com:8006
+pvectl config set-credentials admin --token-id=root@pam!pvectl --token-secret=xxx
+pvectl config set-context prod --cluster=prod --user=admin
+```
+
+## Exit Codes
+
+| Code | Meaning | | Code | Meaning |
+|------|---------|-|------|---------|
+| 0 | Success | | 4 | Connection error |
+| 1 | General error | | 5 | Resource not found |
+| 2 | Usage error | | 6 | Permission denied |
+| 3 | Config error | | 130 | Interrupted (Ctrl+C) |
+
+## See Also
+
+- [Getting Started](Getting-Started) -- Installation and first commands
+- [Configuration Guide](Configuration-Guide) -- Multi-cluster config, auth, env vars
+- [Selectors & Filtering](Selectors-and-Filtering) -- Filter with `-l status=running,tags=prod`
+- [Output Formats](Output-Formats) -- Table, wide, JSON, YAML
+- [Workflows](Workflows) -- Common scenarios and batch operations
+- [Troubleshooting](Troubleshooting) -- Debug mode, common issues
