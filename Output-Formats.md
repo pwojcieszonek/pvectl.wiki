@@ -14,23 +14,23 @@ Aligned columns with color-coded status values. Clean, borderless layout similar
 
 ```
 $ pvectl get vms
-NAME      VMID  STATUS   NODE   CPU  MEMORY
-web-01    100   running  pve1   2    4096
-web-02    101   running  pve1   2    4096
-db-01     200   stopped  pve2   4    8192
+NAME      VMID  STATUS   NODE   CPU     MEMORY
+web-01    100   running  pve1   12%/4   2.1/4.0 GB
+web-02    101   running  pve1   8%/2    1.5/4.0 GB
+db-01     200   stopped  pve2   -/4     -/8.0 GB
 ```
 
 Status colors: **running** = green, **stopped** = red, **paused** = yellow, unknown = dim gray.
 
 ## Wide (`-o wide`)
 
-Extended table with additional columns (uptime, tags, PID, etc.) omitted from the default view.
+Extended table with additional columns (uptime, template, tags, disk, HA, etc.) omitted from the default view.
 
 ```
 $ pvectl get vms -o wide
-NAME      VMID  STATUS   NODE   CPU  MEMORY  UPTIME   TAGS        PID
-web-01    100   running  pve1   2    4096    3d 12h   prod;web    12345
-db-01     200   stopped  pve2   4    8192    -        prod;db     -
+NAME      VMID  STATUS   NODE   CPU     MEMORY      UPTIME   TEMPLATE  TAGS       DISK       IP  AGENT  HA       BACKUP
+web-01    100   running  pve1   12%/4   2.1/4.0 GB  3d 12h   -         prod, web  15/50 GB   -   -      ignored  -
+db-01     200   stopped  pve2   -/4     -/8.0 GB    -        -         prod, db   18/50 GB   -   -      -        -
 ```
 
 For single-resource commands like `describe`, wide falls back to the standard vertical key-value layout.
