@@ -23,6 +23,7 @@ Quick reference for all pvectl commands. Run `pvectl help <command>` for full de
 | `vms` | `vm` | | `backups` | `backup` |
 | `containers` | `ct`, `cts` | | `templates` | `template` |
 | `storage` | `stor` | | `tasks` | `task` |
+| `disks` | `disk` | | | |
 
 | Flag | Description |
 |------|-------------|
@@ -42,6 +43,10 @@ pvectl get vms -l status=running             # Running VMs only
 pvectl get containers --node pve1 -o json    # JSON output
 pvectl get nodes -w --watch-interval 5       # Watch mode
 pvectl get tasks --type vzdump --since 2026-01-01
+pvectl get disks                             # Physical disks on all nodes
+pvectl get disks --node pve1                 # Disks on specific node
+pvectl get disks -l type=ssd,health=PASSED   # Filter by type and health
+pvectl get disks -o wide                     # Extended columns (serial, vendor, WWN)
 ```
 
 See also: [Selectors & Filtering](Selectors-and-Filtering), [Output Formats](Output-Formats)

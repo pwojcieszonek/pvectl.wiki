@@ -32,6 +32,25 @@ Both VM and container selectors support the same four fields:
 | `tags` | Proxmox tags | `prod`, `staging`, `backup` |
 | `pool` | Resource pool | `production`, `dev` |
 
+### Disk selectors
+
+Physical disk selectors (`get disks`) support:
+
+| Field | Description | Example values |
+|-------|-------------|----------------|
+| `type` | Disk type | `ssd`, `hdd`, `unknown` |
+| `health` | SMART health | `PASSED`, `FAILED`, `UNKNOWN` |
+| `used` | Usage status | `LVM`, `ZFS`, `ext4`, `partitions` |
+| `node` | Node name | `pve1`, `pve2` |
+| `gpt` | GPT partition table | `yes`, `no` |
+| `mounted` | Currently mounted | `yes`, `no` |
+
+```bash
+pvectl get disks -l type=ssd                     # SSD disks only
+pvectl get disks -l health=PASSED,node=pve1      # Healthy disks on pve1
+pvectl get disks -l gpt=yes,mounted=yes          # Mounted GPT disks
+```
+
 ### Tags behavior
 
 Tags in Proxmox are stored as semicolon-separated strings (e.g., `prod;web;critical`). Selectors match against individual tags — `-l tags=prod` matches any resource that has `prod` among its tags, not just resources where the entire tag string equals `prod`.
