@@ -187,13 +187,36 @@ pvectl migrate ct 200 --target pve2 --restart
 
 ### edit -- Edit configuration
 
-Flags: `--editor CMD` (default: `$EDITOR` or `vi`), `--dry-run`.
+Open a resource configuration in your text editor. Flags: `--editor CMD` (default: `$EDITOR` or `vi`), `--dry-run`.
+
+Supported resource types: `vm`, `container` (`ct`), `node`, `volume`.
 
 ```bash
 pvectl edit vm 100
 pvectl edit container 200 --editor nano
+pvectl edit node pve1
+pvectl edit volume vm 100 scsi0
 pvectl edit vm 100 --dry-run
 ```
+
+### set -- Set resource properties (non-interactive)
+
+Set configuration properties without opening an editor. Accepts `key=value` pairs as arguments.
+
+Supported resource types: `vm`, `container` (`ct`), `node`, `volume`.
+
+Flags: `--dry-run`, `--yes` (`-y`, skip confirmation for volume resize), `--node` (`-n`).
+
+```bash
+pvectl set vm 100 memory=4096 cores=2
+pvectl set container 200 hostname=web01
+pvectl set node pve1 description="Production node"
+pvectl set volume vm 100 scsi0 size=+10G
+pvectl set volume vm 100 scsi0 cache=writeback
+pvectl set vm 100 memory=8192 --dry-run
+```
+
+> **Note:** Volume resize (`size=`) is irreversible. A confirmation prompt is shown unless `--yes` is specified.
 
 ### template -- Convert to template (irreversible)
 
@@ -227,17 +250,12 @@ pvectl restore backup local:backup/vzdump-qemu-100-2026_01_01.vma.zst --vmid 100
 
 ## Disk Operations
 
-### resize disk -- Resize a disk (irreversible)
-
-```
-pvectl resize disk RESOURCE_TYPE ID DISK SIZE [--yes] [--node NODE]
-```
-
-DISK: `scsi0`, `virtio0`, `ide0` (VMs); `rootfs`, `mp0` (containers). SIZE: absolute (`50G`) or relative (`+10G`).
+Volume resize and configuration changes are handled by the `set volume` and `edit volume` commands. See [set](#set----set-resource-properties-non-interactive) and [edit](#edit----edit-configuration) above.
 
 ```bash
-pvectl resize disk vm 100 scsi0 +10G
-pvectl resize disk ct 200 rootfs +5G
+pvectl set volume vm 100 scsi0 size=+10G         # Resize
+pvectl set volume vm 100 scsi0 cache=writeback    # Change config
+pvectl edit volume vm 100 scsi0                   # Interactive editor
 ```
 
 ## Interactive
