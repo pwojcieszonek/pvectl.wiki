@@ -302,6 +302,7 @@ See also: push, edit, get
 ### push -- Apply YAML manifests to cluster
 
 ```
+pvectl push [RESOURCE_TYPE] -f FILE|DIR [--flags]
 pvectl push [RESOURCE_TYPE] FILE|DIR... [--flags]
 ```
 
@@ -311,15 +312,16 @@ The resource type argument is optional — if omitted, the `kind` field in each 
 
 | Flag | Description |
 |------|-------------|
+| `-f`, `--file` | YAML file or directory to push (repeatable) |
 | `--yes` (`-y`) | Auto-confirm without prompting |
 | `--dry-run` | Show diff without applying changes |
 
 ```bash
-pvectl push vm vm-100.yaml                # single file
-pvectl push vm ./manifests/               # directory (*.yaml, *.yml)
-pvectl push ./manifests/                  # auto-detect kind
-pvectl push vm vm-100.yaml --dry-run      # preview only
-pvectl push vm vm-100.yaml --yes          # skip confirmation (CI/CD)
+pvectl push vm -f vm-100.yaml             # single file
+pvectl push vm -f ./manifests/            # directory (*.yaml, *.yml)
+pvectl push -f ./manifests/               # auto-detect kind
+pvectl push vm -f vm-100.yaml --dry-run   # preview only
+pvectl push vm -f vm-100.yaml --yes       # skip confirmation (CI/CD)
 ```
 
 **Update behavior:** Fetches current configuration, computes a diff, and shows what will change before applying. Readonly keys (e.g., `digest`, `vmid`, `template`) are automatically excluded from the diff.

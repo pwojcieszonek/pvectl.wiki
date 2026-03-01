@@ -295,25 +295,25 @@ Use `pull` and `push` to manage VM/container configurations as YAML manifest fil
 
 3. **Preview changes** before applying:
    ```bash
-   pvectl push vm ./manifests/ --dry-run
+   pvectl push vm -f ./manifests/ --dry-run
    ```
 
 4. **Apply changes** with confirmation:
    ```bash
-   pvectl push vm ./manifests/
+   pvectl push vm -f ./manifests/
    ```
    Shows a colored diff and prompts `Apply N change(s)? [y/N]`.
 
 5. **Automate with `--yes`** for CI/CD pipelines:
    ```bash
-   pvectl push ./manifests/ --yes
+   pvectl push -f ./manifests/ --yes
    ```
 
 6. **Filter by type** when a directory contains mixed manifests:
    ```bash
-   pvectl push vm ./manifests/      # only VirtualMachine manifests
-   pvectl push container ./manifests/  # only Container manifests
-   pvectl push ./manifests/         # all types
+   pvectl push vm -f ./manifests/      # only VirtualMachine manifests
+   pvectl push container -f ./manifests/  # only Container manifests
+   pvectl push -f ./manifests/         # all types
    ```
 
 7. **Export selective resources** with selectors or specific IDs:
