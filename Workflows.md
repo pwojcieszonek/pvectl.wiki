@@ -263,6 +263,69 @@ Configure pvectl for multiple Proxmox clusters with kubeconfig-style context swi
 
 ---
 
+## 8. GitOps-Style Configuration Management
+
+Use `pull` and `push` to manage VM/container configurations as YAML manifest files — version-controlled, reviewable, and reproducible.
+
+1. **Export current configuration:**
+   ```bash
+   pvectl pull vm --all -o ./manifests/
+   pvectl pull container --all -o ./manifests/
+   ```
+   This creates `vm-{vmid}.yaml` and `ct-{vmid}.yaml` files with structured, human-readable YAML.
+
+2. **Review and edit manifests** in your editor or IDE. Complex Proxmox values (network, disk, boot order) are parsed into structured YAML:
+   ```yaml
+   # manifests/vm-100.yaml
+   apiVersion: pvectl/v1
+   kind: VirtualMachine
+   metadata:
+     vmid: 100
+     name: web-server
+     node: pve1
+   spec:
+     hardware:
+       cpu:
+         cores: 4
+       memory:
+         memory: 8192
+     options:
+       onboot: true
+   ```
+
+3. **Preview changes** before applying:
+   ```bash
+   pvectl push vm ./manifests/ --dry-run
+   ```
+
+4. **Apply changes** with confirmation:
+   ```bash
+   pvectl push vm ./manifests/
+   ```
+   Shows a colored diff and prompts `Apply N change(s)? [y/N]`.
+
+5. **Automate with `--yes`** for CI/CD pipelines:
+   ```bash
+   pvectl push ./manifests/ --yes
+   ```
+
+6. **Filter by type** when a directory contains mixed manifests:
+   ```bash
+   pvectl push vm ./manifests/      # only VirtualMachine manifests
+   pvectl push container ./manifests/  # only Container manifests
+   pvectl push ./manifests/         # all types
+   ```
+
+7. **Export selective resources** with selectors or specific IDs:
+   ```bash
+   pvectl pull vm -l tags=prod -o ./prod-manifests/
+   pvectl pull vm 100 101 -o ./manifests/
+   ```
+
+> **Tip:** Combine with git to track configuration changes over time. The manifest format is designed to produce clean diffs.
+
+---
+
 ## See Also
 
 - [Command Reference](Command-Reference) -- detailed docs for every command and flag

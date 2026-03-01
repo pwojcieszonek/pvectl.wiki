@@ -228,6 +228,106 @@ pvectl template vm 100 --force --yes
 pvectl template ct 200 --yes
 ```
 
+## Manifest Management
+
+### pull -- Export configuration as YAML manifest
+
+```
+pvectl pull RESOURCE_TYPE [ID...] [--flags]
+```
+
+Exports resource configuration from the cluster as kubectl-like YAML manifest files with `apiVersion`, `kind`, `metadata`, and `spec` sections.
+
+Types: `vm` (`vms`), `container` (`containers`, `ct`).
+
+| Flag | Description |
+|------|-------------|
+| `-o FILE/DIR` | Output file (single resource) or directory (multiple) |
+| `-l SELECTOR` | Filter by selector (repeatable) |
+| `--all` | Pull all resources of given type |
+| `--node NODE` | Limit to specific node |
+
+Without `-o`, YAML is printed to stdout (pipe-friendly). With `--all` or `-l`, `-o` must point to a directory (path ending with `/` or existing directory).
+
+File naming convention: `vm-{vmid}.yaml`, `ct-{vmid}.yaml`.
+
+```bash
+pvectl pull vm 100                        # stdout
+pvectl pull vm 100 -o vm-100.yaml         # single file
+pvectl pull vm 100 101 102 -o ./manifests/ # directory
+pvectl pull vm --all -o ./manifests/       # all VMs
+pvectl pull vm -l tags=prod -o ./manifests/ # by selector
+pvectl pull container 200                  # container
+pvectl pull vm --all --node pve1 -o ./manifests/  # specific node
+```
+
+**Manifest format:**
+
+```yaml
+apiVersion: pvectl/v1
+kind: VirtualMachine
+metadata:
+  vmid: 100
+  name: web-server
+  node: pve1
+spec:
+  hardware:
+    cpu:
+      cores: 4
+      sockets: 1
+    memory:
+      memory: 8192
+    disks:
+      scsi0:
+        storage: local-lvm
+        size: 50G
+        format: raw
+    network:
+      net0:
+        model: virtio
+        bridge: vmbr0
+        macaddr: "AA:BB:CC:DD:EE:FF"
+  options:
+    onboot: true
+    boot:
+      order:
+        - scsi0
+        - net0
+```
+
+Complex Proxmox values (network, disk, boot order, agent, startup) are parsed into structured YAML — not left as raw strings.
+
+See also: push, edit, get
+
+### push -- Apply YAML manifests to cluster
+
+```
+pvectl push [RESOURCE_TYPE] FILE|DIR... [--flags]
+```
+
+Applies resource configuration from YAML manifest files. Creates resources that don't exist, updates those that do. Shows a colored diff and asks for confirmation before applying.
+
+The resource type argument is optional — if omitted, the `kind` field in each manifest determines the type. When specified, only manifests matching the type are processed.
+
+| Flag | Description |
+|------|-------------|
+| `--yes` (`-y`) | Auto-confirm without prompting |
+| `--dry-run` | Show diff without applying changes |
+
+```bash
+pvectl push vm vm-100.yaml                # single file
+pvectl push vm ./manifests/               # directory (*.yaml, *.yml)
+pvectl push ./manifests/                  # auto-detect kind
+pvectl push vm vm-100.yaml --dry-run      # preview only
+pvectl push vm vm-100.yaml --yes          # skip confirmation (CI/CD)
+```
+
+**Update behavior:** Fetches current configuration, computes a diff, and shows what will change before applying. Readonly keys (e.g., `digest`, `vmid`, `template`) are automatically excluded from the diff.
+
+**Create behavior:** When the VMID doesn't exist on the cluster, the resource is created. The manifest must include `metadata.node` to specify where to create it.
+
+See also: pull, edit, create, delete
+
 ## Snapshots & Backups
 
 ### rollback -- Rollback to snapshot
