@@ -328,9 +328,9 @@ cat vm-100.yaml | pvectl push --dry-run   # pipe from file
 
 > **Note:** Stdin mode requires `--yes` or `--dry-run` (interactive confirmation is not available when reading from pipe).
 
-**Update behavior:** Fetches current configuration, computes a diff, and shows what will change before applying. Readonly keys (e.g., `digest`, `vmid`, `template`) are automatically excluded from the diff.
+**Update behavior:** Fetches current configuration, computes a diff, and shows what will change before applying. Readonly keys (e.g., `digest`, `vmid`, `template`) are automatically excluded from the diff. Disk size changes are detected automatically and use the Proxmox resize API (not config PUT which only updates metadata).
 
-**Create behavior:** When the VMID doesn't exist on the cluster, the resource is created. The manifest must include `metadata.node` to specify where to create it. If `metadata.vmid` is omitted, a new VMID is auto-assigned from the cluster and the source YAML file is updated with the assigned ID.
+**Create behavior:** When the VMID doesn't exist on the cluster, the resource is created. The manifest must include `metadata.node` to specify where to create it. If `metadata.vmid` is omitted, a new VMID is auto-assigned from the cluster via `/cluster/nextid` API and the source YAML file is updated with the assigned ID.
 
 See also: pull, edit, create, delete
 
