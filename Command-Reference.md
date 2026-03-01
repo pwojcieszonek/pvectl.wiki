@@ -242,23 +242,23 @@ Types: `vm` (`vms`), `container` (`containers`, `ct`).
 
 | Flag | Description |
 |------|-------------|
-| `-o FILE/DIR` | Output file (single resource) or directory (multiple) |
+| `-f FILE/DIR` | Output file (single resource) or directory (multiple) |
 | `-l SELECTOR` | Filter by selector (repeatable) |
 | `--all` | Pull all resources of given type |
 | `--node NODE` | Limit to specific node |
 
-Without `-o`, YAML is printed to stdout (pipe-friendly). With `--all` or `-l`, `-o` must point to a directory (path ending with `/` or existing directory).
+Without `-f`, YAML is printed to stdout (pipe-friendly). With `--all` or `-l`, `-f` must point to a directory (path ending with `/` or existing directory).
 
 File naming convention: `vm-{vmid}.yaml`, `ct-{vmid}.yaml`.
 
 ```bash
 pvectl pull vm 100                        # stdout
-pvectl pull vm 100 -o vm-100.yaml         # single file
-pvectl pull vm 100 101 102 -o ./manifests/ # directory
-pvectl pull vm --all -o ./manifests/       # all VMs
-pvectl pull vm -l tags=prod -o ./manifests/ # by selector
+pvectl pull vm 100 -f vm-100.yaml         # single file
+pvectl pull vm 100 101 102 -f ./manifests/ # directory
+pvectl pull vm --all -f ./manifests/       # all VMs
+pvectl pull vm -l tags=prod -f ./manifests/ # by selector
 pvectl pull container 200                  # container
-pvectl pull vm --all --node pve1 -o ./manifests/  # specific node
+pvectl pull vm --all --node pve1 -f ./manifests/  # specific node
 ```
 
 **Manifest format:**

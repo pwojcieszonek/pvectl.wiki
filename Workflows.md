@@ -269,8 +269,8 @@ Use `pull` and `push` to manage VM/container configurations as YAML manifest fil
 
 1. **Export current configuration:**
    ```bash
-   pvectl pull vm --all -o ./manifests/
-   pvectl pull container --all -o ./manifests/
+   pvectl pull vm --all -f ./manifests/
+   pvectl pull container --all -f ./manifests/
    ```
    This creates `vm-{vmid}.yaml` and `ct-{vmid}.yaml` files with structured, human-readable YAML.
 
@@ -318,8 +318,8 @@ Use `pull` and `push` to manage VM/container configurations as YAML manifest fil
 
 7. **Export selective resources** with selectors or specific IDs:
    ```bash
-   pvectl pull vm -l tags=prod -o ./prod-manifests/
-   pvectl pull vm 100 101 -o ./manifests/
+   pvectl pull vm -l tags=prod -f ./prod-manifests/
+   pvectl pull vm 100 101 -f ./manifests/
    ```
 
 > **Tip:** Combine with git to track configuration changes over time. The manifest format is designed to produce clean diffs.
