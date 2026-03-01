@@ -303,12 +303,12 @@ See also: push, edit, get
 
 ```
 pvectl push [RESOURCE_TYPE] -f FILE|DIR [--flags]
-pvectl push [RESOURCE_TYPE] FILE|DIR... [--flags]
+pvectl pull vm 100 | pvectl push [--yes|--dry-run]
 ```
 
 Applies resource configuration from YAML manifest files. Creates resources that don't exist, updates those that do. Shows a colored diff and asks for confirmation before applying.
 
-The resource type argument is optional — if omitted, the `kind` field in each manifest determines the type. When specified, only manifests matching the type are processed.
+Without `-f`, reads YAML from **stdin** (pipe-friendly). The resource type argument is optional — if omitted, the `kind` field in each manifest determines the type.
 
 | Flag | Description |
 |------|-------------|
@@ -322,7 +322,11 @@ pvectl push vm -f ./manifests/            # directory (*.yaml, *.yml)
 pvectl push -f ./manifests/               # auto-detect kind
 pvectl push vm -f vm-100.yaml --dry-run   # preview only
 pvectl push vm -f vm-100.yaml --yes       # skip confirmation (CI/CD)
+pvectl pull vm 100 | pvectl push --yes    # pipe from pull
+cat vm-100.yaml | pvectl push --dry-run   # pipe from file
 ```
+
+> **Note:** Stdin mode requires `--yes` or `--dry-run` (interactive confirmation is not available when reading from pipe).
 
 **Update behavior:** Fetches current configuration, computes a diff, and shows what will change before applying. Readonly keys (e.g., `digest`, `vmid`, `template`) are automatically excluded from the diff.
 

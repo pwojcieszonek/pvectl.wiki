@@ -309,14 +309,20 @@ Use `pull` and `push` to manage VM/container configurations as YAML manifest fil
    pvectl push -f ./manifests/ --yes
    ```
 
-6. **Filter by type** when a directory contains mixed manifests:
+6. **Pipe directly** from pull to push:
+   ```bash
+   pvectl pull vm 100 | pvectl push --dry-run     # preview
+   pvectl pull vm 100 | pvectl push --yes          # apply immediately
+   ```
+
+8. **Filter by type** when a directory contains mixed manifests:
    ```bash
    pvectl push vm -f ./manifests/      # only VirtualMachine manifests
    pvectl push container -f ./manifests/  # only Container manifests
    pvectl push -f ./manifests/         # all types
    ```
 
-7. **Export selective resources** with selectors or specific IDs:
+9. **Export selective resources** with selectors or specific IDs:
    ```bash
    pvectl pull vm -l tags=prod -f ./prod-manifests/
    pvectl pull vm 100 101 -f ./manifests/
