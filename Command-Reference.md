@@ -199,6 +199,31 @@ pvectl migrate vm --all --node pve1 --target pve2 --yes
 pvectl migrate ct 200 --target pve2 --restart
 ```
 
+### feature -- Query whether a feature is available
+
+Checks whether a Proxmox feature (`clone`, `snapshot`, `copy`) is available
+for a VM or container. Availability depends on the storage type backing the
+disks, current snapshot state, and other server-side conditions.
+
+Exit code is `0` when the feature is available, `1` when unavailable, `5`
+when the resource is not found, and `2` on invalid usage.
+
+Flags: `--snapname` (snapshot name, required for some checks), `-o json|yaml` (machine-readable output).
+
+```bash
+pvectl feature vm 100 clone
+pvectl feature ct 200 snapshot --snapname pre-upgrade
+pvectl feature vm 100 copy
+pvectl feature vm 100 clone -o json
+```
+
+Supported features (per Proxmox API): `clone`, `snapshot`, `copy`.
+
+For VMs the API also returns the list of cluster nodes capable of hosting
+the resource after the feature is applied; it is shown under a `nodes:`
+line in plain output and in the `nodes` array in JSON/YAML output. The LXC
+endpoint does not return this list.
+
 ### move disk -- Move disk/volume to another storage on the same node
 
 Relocates a single VM disk or container volume to a different storage on
