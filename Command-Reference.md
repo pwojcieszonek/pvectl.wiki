@@ -443,6 +443,38 @@ pvectl apt versions --node pve1 -o wide                  # parity with pveversio
 
 `apt update` is asynchronous; the response includes the Proxmox task UPID. Inspect with `pvectl get tasks` and `pvectl logs task UPID`.
 
+### wakeonlan -- Wake a node via WoL
+
+```
+pvectl wakeonlan node NODE
+```
+
+Sends a Wake-on-LAN magic packet to a cluster node via `POST /nodes/{node}/wakeonlan`. The target node must have its MAC address registered in the cluster configuration beforehand (via `pvecm` or the Proxmox web UI). The Proxmox API returns the MAC address used for the packet on success — pvectl surfaces it in the result output.
+
+```bash
+pvectl wakeonlan node pve3                # send WoL to pve3
+pvectl wakeonlan node pve3 -o json        # JSON output for scripting
+```
+
+> **Note:** The packet is dispatched by another online node in the cluster — at least one node must be reachable.
+
+### get node-capabilities -- Show supported QEMU CPU models and machine types
+
+```
+pvectl get node-capabilities [--node NODE]
+pvectl get caps [--node NODE]
+```
+
+Lists what a node supports via `/nodes/{node}/capabilities/qemu/cpu` and `/nodes/{node}/capabilities/qemu/machines`. Each row is one capability — either a CPU model (with vendor and a "custom" marker for user-defined models) or a machine type (q35 or i440fx, with the QEMU version in wide output).
+
+When `--node` is omitted, pvectl walks online nodes and aggregates results; unreachable nodes are silently skipped.
+
+```bash
+pvectl get node-capabilities --node pve1
+pvectl get caps --node pve1 -o wide          # adds VERSION column
+pvectl get caps -o json                      # all online nodes
+```
+
 ## Disk Operations
 
 Volume resize and configuration changes are handled by the `set volume` and `edit volume` commands. See [set](#set----set-resource-properties-non-interactive) and [edit](#edit----edit-configuration) above.
