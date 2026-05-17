@@ -23,7 +23,7 @@ Quick reference for all pvectl commands. Run `pvectl help <command>` for full de
 | `vms` | `vm` | | `backups` | `backup` |
 | `containers` | `ct`, `cts` | | `templates` | `template` |
 | `storage` | `stor` | | `tasks` | `task` |
-| `disks` | `disk` | | | |
+| `disks` | `disk` | | `dns` | _(none)_ |
 
 | Flag | Description |
 |------|-------------|
@@ -47,7 +47,10 @@ pvectl get disks                             # Physical disks on all nodes
 pvectl get disks --node pve1                 # Disks on specific node
 pvectl get disks -l type=ssd,health=PASSED   # Filter by type and health
 pvectl get disks -o wide                     # Extended columns (serial, vendor, WWN)
+pvectl get dns --node pve1                   # Per-node DNS resolver settings
 ```
+
+> **Note:** `dns` is a singleton resource per node — `--node NODE` is required.
 
 See also: [Selectors & Filtering](Selectors-and-Filtering), [Output Formats](Output-Formats)
 
@@ -189,15 +192,19 @@ pvectl migrate ct 200 --target pve2 --restart
 
 Open a resource configuration in your text editor. Flags: `--editor CMD` (default: `$EDITOR` or `vi`), `--dry-run`.
 
-Supported resource types: `vm`, `container` (`ct`), `node`, `volume`.
+Supported resource types: `vm`, `container` (`ct`), `node`, `volume`, `dns`.
 
 ```bash
 pvectl edit vm 100
 pvectl edit container 200 --editor nano
 pvectl edit node pve1
 pvectl edit volume vm 100 scsi0
+pvectl edit dns pve1
 pvectl edit vm 100 --dry-run
 ```
+
+For `dns`, the node name is given as a positional argument. Editable
+fields are `search` (required), `dns1`, `dns2`, `dns3`.
 
 ### set -- Set resource properties (non-interactive)
 
