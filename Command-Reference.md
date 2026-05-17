@@ -50,6 +50,8 @@ pvectl get disks -l type=ssd,health=PASSED   # Filter by type and health
 pvectl get disks -o wide                     # Extended columns (serial, vendor, WWN)
 pvectl get dns --node pve1                   # Per-node DNS resolver settings
 pvectl get hosts --node pve1                 # Per-node /etc/hosts contents
+pvectl get services                          # systemd services on all online nodes
+pvectl get services --node pve1              # systemd services on a specific node
 ```
 
 > **Note:** `dns` and `hosts` are singleton resources per node — `--node NODE` is required.
@@ -371,6 +373,36 @@ Flags: `--vmid` (required), `--storage`, `--force` (overwrite), `--start`, `--un
 pvectl restore backup local:backup/vzdump-qemu-100-2026_01_01.vma.zst --vmid 200 --yes
 pvectl restore backup local:backup/vzdump-qemu-100-2026_01_01.vma.zst --vmid 100 --force --yes
 ```
+
+## Node Operations
+
+### service -- Manage systemd services on Proxmox nodes
+
+```
+pvectl service <start|stop|restart|reload> SERVICE_NAME [--node NODE] [--yes]
+```
+
+Wraps the Proxmox `/nodes/{node}/services` API. Subcommands:
+
+| Subcommand | Description | Confirmation |
+|------------|-------------|--------------|
+| `start`    | Start a stopped service | none |
+| `stop`     | Stop a running service | required (`--yes` or prompt) |
+| `restart`  | Hard restart a service | required (`--yes` or prompt) |
+| `reload`   | Reload (graceful; falls back to restart) | none |
+
+`--node` defaults to the context `default-node`.
+
+```bash
+pvectl service restart pveproxy --node pve1 --yes
+pvectl service start cron                                # default-node from config
+pvectl service stop pve-firewall --node pve1             # prompts before stopping
+pvectl service reload syslog --node pve1
+```
+
+> **Warning:** restarting `pveproxy` or `pvedaemon` may momentarily disconnect the current API session. Restarting `corosync` or `pve-cluster` can disrupt cluster membership and quorum — only run these when you understand the impact.
+
+Operations are asynchronous; the response includes the Proxmox task UPID. Inspect with `pvectl get tasks` and `pvectl logs task UPID`.
 
 ## Disk Operations
 
