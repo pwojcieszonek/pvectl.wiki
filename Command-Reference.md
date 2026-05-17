@@ -404,6 +404,35 @@ pvectl service reload syslog --node pve1
 
 Operations are asynchronous; the response includes the Proxmox task UPID. Inspect with `pvectl get tasks` and `pvectl logs task UPID`.
 
+### apt -- Manage APT packages on Proxmox nodes
+
+```
+pvectl apt <list|update|changelog|versions> [PACKAGE] [--node NODE] [flags]
+```
+
+Wraps the Proxmox `/nodes/{node}/apt` API. Subcommands:
+
+| Subcommand | Description | Flags |
+|------------|-------------|-------|
+| `list`      | List packages with a pending APT update | — |
+| `update`    | Refresh the package index (`apt-get update`) | `--notify`, `--quiet` |
+| `changelog` | Show the changelog for a package | `--version` |
+| `versions`  | Show installed Proxmox-relevant package versions | — |
+
+`--node` defaults to the context `default-node`.
+
+```bash
+pvectl apt list --node pve1                              # pending updates
+pvectl apt update --node pve1 --quiet                    # refresh index quietly
+pvectl apt changelog pve-manager --node pve1             # latest changelog
+pvectl apt changelog pve-manager --node pve1 --version 8.2.4-1
+pvectl apt versions --node pve1 -o wide                  # parity with pveversion -v
+```
+
+> **Note:** Proxmox does NOT expose `apt upgrade` over the API for security reasons. To install updates you must SSH to the node and run `apt full-upgrade` manually.
+
+`apt update` is asynchronous; the response includes the Proxmox task UPID. Inspect with `pvectl get tasks` and `pvectl logs task UPID`.
+
 ## Disk Operations
 
 Volume resize and configuration changes are handled by the `set volume` and `edit volume` commands. See [set](#set----set-resource-properties-non-interactive) and [edit](#edit----edit-configuration) above.
