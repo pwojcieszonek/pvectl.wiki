@@ -199,6 +199,31 @@ pvectl migrate vm --all --node pve1 --target pve2 --yes
 pvectl migrate ct 200 --target pve2 --restart
 ```
 
+### move disk -- Move disk/volume to another storage on the same node
+
+Relocates a single VM disk or container volume to a different storage on
+the same node. Source is kept as an unused entry by default; pass
+`--delete-source` to remove it after a successful copy.
+
+Async by default — the returned task UPID can be tracked with `pvectl get
+tasks` or `pvectl logs task <upid>`. Use `--wait` to block until the move
+completes (with optional `--timeout`).
+
+Flags: `--target` (`-t`, required), `--format` (`-f`, VM only: `raw`, `qcow2`, `vmdk`), `--delete-source`, `--bandwidth` (`-b`, KiB/s), `--wait`, `--timeout` (default: 600), `--yes` (`-y`).
+
+```bash
+pvectl move disk vm 100 scsi0 --target storage2
+pvectl move disk vm 100 scsi0 --target storage2 --format qcow2 --delete-source
+pvectl move disk ct 200 rootfs --target storage2
+pvectl move disk ct 200 mp0 --target storage2 --bandwidth 10240
+pvectl move disk vm 100 scsi0 --target storage2 --wait
+```
+
+Notes:
+- `--format` is rejected for containers — the LXC `move_volume` API does
+  not accept a format parameter.
+- `--bandwidth` is in KiB/s, matching the Proxmox API directly.
+
 ### edit -- Edit configuration
 
 Open a resource configuration in your text editor. Flags: `--editor CMD` (default: `$EDITOR` or `vi`), `--dry-run`.
