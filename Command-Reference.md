@@ -571,6 +571,22 @@ pvectl console vm 100
 pvectl console ct 200
 ```
 
+### sendkey vm -- Send a QEMU monitor key event
+
+Sends a single key sequence to a running VM through the QEMU monitor. The key string follows QEMU's qcode format (e.g., `ctrl-alt-delete`, `ret`, `esc`, `ctrl-alt-f1`) and is forwarded verbatim to the Proxmox API. VM-only -- LXC containers do not have a QEMU monitor.
+
+Flags: `--node` (`-n`) -- node hosting the VM (used to disambiguate lookup).
+
+```bash
+pvectl sendkey vm 100 ctrl-alt-delete    # Reboot signal
+pvectl sendkey vm 100 ret                # Press Enter
+pvectl sendkey vm 100 esc                # Press Escape
+pvectl sendkey vm 100 ctrl-alt-f1        # Switch Linux VT 1
+pvectl sendkey vm 100 ret --node pve1    # Resolve via explicit node
+```
+
+The VM must be running -- the command exits with an error before issuing the API call when the VM is stopped. For sustained typing use `console vm` instead.
+
 ## Cloud-Init
 
 Cloud-init management for QEMU VMs. LXC containers are not supported (cloud-init is a VM-only feature in Proxmox).
