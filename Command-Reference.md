@@ -283,6 +283,31 @@ pvectl template vm 100 --force --yes
 pvectl template ct 200 --yes
 ```
 
+### unlink disk vm -- Remove disk(s) from VM config
+
+Removes one or more disks from a VM configuration. By default, the disk entry
+is converted to `unused[n]` in the VM config — the underlying volume is
+preserved and can be re-attached later. With `--force`, the underlying volume
+is physically deleted.
+
+Multiple disks can be removed at once via a comma-separated list.
+
+Flags: `--yes` (`-y`, skip confirmation), `--force` (physically delete the
+underlying volume).
+
+```bash
+# Soft unlink — keeps the volume as unused0
+pvectl unlink disk vm 100 scsi1
+
+# Unlink multiple disks at once
+pvectl unlink disk vm 100 scsi1,virtio0
+
+# Permanently delete the underlying volume
+pvectl unlink disk vm 100 scsi1 --force --yes
+```
+
+VM only — LXC containers are not supported by the Proxmox `/unlink` endpoint.
+
 ## Manifest Management
 
 ### pull -- Export configuration as YAML manifest
