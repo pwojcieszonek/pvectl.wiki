@@ -546,6 +546,48 @@ pvectl console vm 100
 pvectl console ct 200
 ```
 
+## Cloud-Init
+
+Cloud-init management for QEMU VMs. LXC containers are not supported (cloud-init is a VM-only feature in Proxmox).
+
+### cloudinit regenerate -- Rebuild cloud-init ISO
+
+Rebuilds the cloud-init configuration drive (ISO) for a VM from the current Proxmox configuration. Required after editing cloud-init keys (`ciuser`, `cipassword`, `sshkeys`, `ipconfig0`, etc.) so the changes are picked up on the next guest boot.
+
+Flags: `--node` (`-n`) -- source node (skips VMID lookup).
+
+```bash
+pvectl cloudinit regenerate vm 100
+pvectl cloudinit regenerate vm 100 --node pve2
+```
+
+### cloudinit pending -- Show pending cloud-init changes
+
+Lists cloud-init configuration entries that differ from those currently embedded in the active ISO. Use to preview what `regenerate` will apply.
+
+Columns: `KEY`, `CURRENT`, `PENDING`, `ACTION` (`update`, `delete`, or `-`).
+
+```bash
+pvectl cloudinit pending vm 100
+pvectl cloudinit pending vm 100 -o json
+```
+
+### cloudinit dump -- Print generated cloud-init YAML
+
+Prints the auto-generated cloud-init configuration. `TYPE` selects which document:
+
+- `user` -- user-data (`#cloud-config` YAML)
+- `network` -- network-config
+- `meta` -- meta-data (instance-id, hostname)
+
+Output is raw text -- `-o json/yaml` is ignored for this subcommand.
+
+```bash
+pvectl cloudinit dump vm 100 user
+pvectl cloudinit dump vm 100 network
+pvectl cloudinit dump vm 100 meta > meta-data.yml
+```
+
 ## Configuration
 
 All subcommands under `pvectl config`. See [Configuration Guide](Configuration-Guide).
