@@ -25,7 +25,7 @@ Quick reference for all pvectl commands. Run `pvectl help <command>` for full de
 | `storage` | `stor` | | `tasks` | `task` |
 | `disks` | `disk` | | `dns` | _(none)_ |
 | `volumes` | `volume`, `vol` | | `hosts` | _(none)_ |
-| `subscription` | `subscriptions`, `sub` | | | |
+| `subscription` | `subscriptions`, `sub` | | `time` | _(none)_ |
 
 | Flag | Description |
 |------|-------------|
@@ -55,6 +55,8 @@ pvectl get services                          # systemd services on all online no
 pvectl get services --node pve1              # systemd services on a specific node
 pvectl get subscription                      # Subscription status across cluster (key masked)
 pvectl get subscription --node pve1 -o wide  # Reveal full license key for one node
+pvectl get time                              # Time and timezone for all online nodes
+pvectl get time --node pve1                  # Time and timezone for a specific node
 ```
 
 > **Note:** `dns` and `hosts` are singleton resources per node — `--node NODE` is required.
@@ -236,10 +238,13 @@ Flags: `--dry-run`, `--yes` (`-y`, skip confirmation for volume resize), `--node
 pvectl set vm 100 memory=4096 cores=2
 pvectl set container 200 hostname=web01
 pvectl set node pve1 description="Production node"
+pvectl set node pve1 timezone=Europe/Warsaw
 pvectl set volume vm 100 scsi0 size=+10G
 pvectl set volume vm 100 scsi0 cache=writeback
 pvectl set vm 100 memory=8192 --dry-run
 ```
+
+> **Timezone:** `timezone=` on a node is routed to the dedicated `PUT /nodes/{node}/time` endpoint rather than the standard node config. Use IANA names (see `/usr/share/zoneinfo/zone.tab` on the node).
 
 > **Note:** Volume resize (`size=`) is irreversible. A confirmation prompt is shown unless `--yes` is specified.
 
