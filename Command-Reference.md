@@ -24,6 +24,7 @@ Quick reference for all pvectl commands. Run `pvectl help <command>` for full de
 | `containers` | `ct`, `cts` | | `templates` | `template` |
 | `storage` | `stor` | | `tasks` | `task` |
 | `disks` | `disk` | | `dns` | _(none)_ |
+| `volumes` | `volume`, `vol` | | `hosts` | _(none)_ |
 
 | Flag | Description |
 |------|-------------|
@@ -48,9 +49,10 @@ pvectl get disks --node pve1                 # Disks on specific node
 pvectl get disks -l type=ssd,health=PASSED   # Filter by type and health
 pvectl get disks -o wide                     # Extended columns (serial, vendor, WWN)
 pvectl get dns --node pve1                   # Per-node DNS resolver settings
+pvectl get hosts --node pve1                 # Per-node /etc/hosts contents
 ```
 
-> **Note:** `dns` is a singleton resource per node — `--node NODE` is required.
+> **Note:** `dns` and `hosts` are singleton resources per node — `--node NODE` is required.
 
 See also: [Selectors & Filtering](Selectors-and-Filtering), [Output Formats](Output-Formats)
 
@@ -192,7 +194,7 @@ pvectl migrate ct 200 --target pve2 --restart
 
 Open a resource configuration in your text editor. Flags: `--editor CMD` (default: `$EDITOR` or `vi`), `--dry-run`.
 
-Supported resource types: `vm`, `container` (`ct`), `node`, `volume`, `dns`.
+Supported resource types: `vm`, `container` (`ct`), `node`, `volume`, `dns`, `hosts`.
 
 ```bash
 pvectl edit vm 100
@@ -200,11 +202,20 @@ pvectl edit container 200 --editor nano
 pvectl edit node pve1
 pvectl edit volume vm 100 scsi0
 pvectl edit dns pve1
+pvectl edit hosts pve1
 pvectl edit vm 100 --dry-run
 ```
 
 For `dns`, the node name is given as a positional argument. Editable
 fields are `search` (required), `dns1`, `dns2`, `dns3`.
+
+For `hosts`, the node name is given as a positional argument. The file
+is edited as raw text — pvectl does not parse or validate the contents.
+Proxmox requires the `pvelocalhost` entry to remain present; removing it
+will be rejected with an error from the server. The original file digest
+is sent with the update for optimistic concurrency control — if the file
+was modified on the server in the meantime, Proxmox returns a digest
+mismatch error.
 
 ### set -- Set resource properties (non-interactive)
 
