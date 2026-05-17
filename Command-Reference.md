@@ -25,6 +25,7 @@ Quick reference for all pvectl commands. Run `pvectl help <command>` for full de
 | `storage` | `stor` | | `tasks` | `task` |
 | `disks` | `disk` | | `dns` | _(none)_ |
 | `volumes` | `volume`, `vol` | | `hosts` | _(none)_ |
+| `subscription` | `subscriptions`, `sub` | | | |
 
 | Flag | Description |
 |------|-------------|
@@ -52,9 +53,13 @@ pvectl get dns --node pve1                   # Per-node DNS resolver settings
 pvectl get hosts --node pve1                 # Per-node /etc/hosts contents
 pvectl get services                          # systemd services on all online nodes
 pvectl get services --node pve1              # systemd services on a specific node
+pvectl get subscription                      # Subscription status across cluster (key masked)
+pvectl get subscription --node pve1 -o wide  # Reveal full license key for one node
 ```
 
 > **Note:** `dns` and `hosts` are singleton resources per node — `--node NODE` is required.
+
+> **Subscription:** the license key is masked by default (`pveXY-****1234`). Use `-o wide`, `-o json`, or `-o yaml` to retrieve the full key — those formats are opt-in, so revealing the key is always an explicit user choice.
 
 See also: [Selectors & Filtering](Selectors-and-Filtering), [Output Formats](Output-Formats)
 
