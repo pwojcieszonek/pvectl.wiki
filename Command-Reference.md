@@ -13,6 +13,29 @@ Quick reference for all pvectl commands. Run `pvectl help <command>` for full de
 | `--config FILE` | `-c` | Path to configuration file | `~/.pvectl/config` |
 | `--[no-]color` | | Force or disable colored output | auto (TTY) |
 
+## Addressing resources by name
+
+All VM and container commands accept a **VMID or a name** as the resource identifier.
+
+- A **numeric argument** is matched against VMIDs first; if no VMID matches, it falls back to a name search.
+- A **non-numeric argument** is always matched by name.
+
+**Ambiguity rules:**
+
+| Command type | Behaviour when name matches multiple resources |
+|---|---|
+| **Multi-target** (`start`, `stop`, `shutdown`, `restart`, `reset`, `suspend`, `resume`, `delete`) | Acts on **all** matches — a confirmation prompt lists every affected VMID before proceeding |
+| **Single-target** (`clone`, `console`, `set`, `edit`) | **Errors** with an ambiguity message — use a VMID to disambiguate |
+| **describe** `vm`/`container` | Outputs a full description block for **every** matching resource |
+
+```bash
+pvectl start vm web                   # start VM named "web"
+pvectl stop ct db                     # stop container named "db"
+pvectl describe vm web-prod           # describe every VM named "web-prod"
+pvectl clone vm web --name web-clone  # clone by name (errors if ambiguous)
+pvectl set vm web memory=4096         # set by name (errors if ambiguous)
+```
+
 ## Information
 
 ### get -- List resources
@@ -71,11 +94,13 @@ See also: [Selectors & Filtering](Selectors-and-Filtering), [Output Formats](Out
 pvectl describe RESOURCE_TYPE NAME [--node NODE] [--vmid VMID]
 ```
 
-Types: `node NAME`, `vm VMID`, `container VMID`, `storage NAME`, `snapshot NAME`
+Types: `node NAME`, `vm VMID|NAME`, `container VMID|NAME`, `storage NAME`, `snapshot NAME`
 
 ```bash
 pvectl describe node pve1
 pvectl describe vm 100
+pvectl describe vm web-prod          # by name — all matching VMs are shown
+pvectl describe container db         # by name — all matching containers are shown
 pvectl describe snapshot before-upgrade --vmid 100
 ```
 
@@ -129,13 +154,17 @@ All lifecycle commands support: `--timeout SEC`, `--async`, `--wait`, `--all` (`
 
 ```bash
 pvectl start vm 100
+pvectl start vm web                          # by name — all matching VMs started
 pvectl stop ct 200 201
+pvectl stop ct db                            # by name
 pvectl shutdown vm --all --node pve1 -l status=running --yes
 pvectl restart vm 100 --wait --timeout 120
 pvectl reset vm 100 101 102
 pvectl suspend vm 100
 pvectl resume vm 100
 ```
+
+> **Name addressing:** A numeric argument is matched against VMIDs first; a non-numeric argument matches by name. Multi-target lifecycle commands act on every matching resource and prompt for confirmation when more than one resource matches. See [Addressing resources by name](#addressing-resources-by-name).
 
 ## CRUD
 
