@@ -36,6 +36,17 @@ pvectl clone vm web --name web-clone  # clone by name (errors if ambiguous)
 pvectl set vm web memory=4096         # set by name (errors if ambiguous)
 ```
 
+**Name uniqueness:** VM and container names must be unique across the entire
+cluster. `create`, `clone`, and renames via `set`/`edit` fail immediately if
+the requested name is already used by any VM or container:
+
+```
+a VM or container named 'web' already exists (VMID 100 on pve1)
+```
+
+There is no `--force` override. `restore` does not enforce this check
+(restoring a backup is intentionally permissive).
+
 ## Information
 
 ### get -- List resources
