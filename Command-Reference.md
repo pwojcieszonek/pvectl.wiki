@@ -91,11 +91,15 @@ pvectl get subscription                      # Subscription status across cluste
 pvectl get subscription --node pve1 -o wide  # Reveal full license key for one node
 pvectl get time                              # Time and timezone for all online nodes
 pvectl get time --node pve1                  # Time and timezone for a specific node
+pvectl get vms -o yaml > vms.yaml            # Export full kubectl-style objects
+pvectl get vms -o yaml | pvectl apply -f - --dry-run  # Round-trip into apply
 ```
 
 > **Note:** `dns` and `hosts` are singleton resources per node — `--node NODE` is required.
 
 > **Subscription:** the license key is masked by default (`pveXY-****1234`). Use `-o wide`, `-o json`, or `-o yaml` to retrieve the full key — those formats are opt-in, so revealing the key is always an explicit user choice.
+
+> **Full objects:** for `vms`, `containers`, and `storage`, `-o yaml` and `-o json` emit full kubectl-style objects (`apiVersion`/`kind`/`metadata`/`spec`/`status`). YAML lists are multi-document streams (`---` separated) that pipe directly into `pvectl apply -f -`. The `status` section is informational and ignored by `apply`. Other resource types keep the flat key-value output.
 
 See also: [Selectors & Filtering](Selectors-and-Filtering), [Output Formats](Output-Formats)
 
@@ -205,6 +209,7 @@ pvectl create snapshot before-upgrade --vmid 100 --vmid 101
 pvectl delete vm|container ID... [--flags]
 pvectl delete snapshot NAME [--flags]
 pvectl delete backup VOLID... [--flags]
+pvectl delete storage NAME... [--flags]
 ```
 
 Flags: `--yes` (`-y`, required), `--force` (`-f`, stop first), `--keep-disks`, `--purge`, `--all` (`-A`), `--node` (`-n`), `-l SELECTOR`.
@@ -217,7 +222,10 @@ pvectl delete vm 100 --force --keep-disks --yes
 pvectl delete snapshot before-upgrade --vmid 100 --yes
 pvectl delete snapshot --all --vmid 100 --yes
 pvectl delete backup local:backup/vzdump-qemu-100-2026_01_01.vma.zst --yes
+pvectl delete storage backup-nfs --yes
 ```
+
+> **Note:** `delete storage` removes only the cluster-wide storage pool configuration entry — it does **not** wipe data on the underlying storage backend. Like all destructive operations, it requires `--yes` or interactive confirmation.
 
 ### clone -- Clone VM or container
 
@@ -442,42 +450,73 @@ spec:
 
 Complex Proxmox values (network, disk, boot order, agent, startup) are parsed into structured YAML — not left as raw strings.
 
-See also: push, edit, get
+See also: apply, edit, get
 
-### push -- Apply YAML manifests to cluster
+### apply -- Apply YAML manifests to cluster
 
 ```
-pvectl push [RESOURCE_TYPE] -f FILE|DIR [--flags]
-pvectl pull vm 100 | pvectl push [--yes|--dry-run]
+pvectl apply [RESOURCE_TYPE] -f FILE|DIR|- [--flags]
+pvectl get vms -o yaml | pvectl apply -f - [--yes|--dry-run]
 ```
 
-Applies resource configuration from YAML manifest files. Creates resources that don't exist, updates those that do. Shows a colored diff and asks for confirmation before applying.
+Applies resource configuration from YAML manifest files, kubectl-style: creates resources that don't exist, updates those that do. Shows a colored diff and asks for confirmation before applying. `push` remains as a backward-compatible alias.
 
-Without `-f`, reads YAML from **stdin** (pipe-friendly). The resource type argument is optional — if omitted, the `kind` field in each manifest determines the type.
+Supported kinds: `VirtualMachine`, `Container`, `Storage`.
+
+Without `-f`, reads YAML from **stdin** (pipe-friendly); `-f -` reads stdin explicitly. The resource type argument is optional — if omitted, the `kind` field in each manifest determines the type. Multi-document YAML streams (`---` separated) are supported; each document is applied independently.
 
 | Flag | Description |
 |------|-------------|
-| `-f`, `--file` | YAML file or directory to push (repeatable) |
+| `-f`, `--file` | YAML file, directory, or `-` for stdin (repeatable) |
 | `--yes` (`-y`) | Auto-confirm without prompting |
 | `--dry-run` | Show diff without applying changes |
 
 ```bash
-pvectl push vm -f vm-100.yaml             # single file
-pvectl push vm -f ./manifests/            # directory (*.yaml, *.yml)
-pvectl push -f ./manifests/               # auto-detect kind
-pvectl push vm -f vm-100.yaml --dry-run   # preview only
-pvectl push vm -f vm-100.yaml --yes       # skip confirmation (CI/CD)
-pvectl pull vm 100 | pvectl push --yes    # pipe from pull
-cat vm-100.yaml | pvectl push --dry-run   # pipe from file
+pvectl apply -f vm-100.yaml               # single file
+pvectl apply -f ./manifests/              # directory (*.yaml, *.yml)
+pvectl apply vm -f vm-100.yaml --dry-run  # filter by type, preview only
+pvectl apply -f vm-100.yaml --yes         # skip confirmation (CI/CD)
+pvectl apply -f vm-new.yaml               # no vmid -> auto-assign
+pvectl apply -f nfs-backup.yaml           # kind: Storage
+pvectl apply storage -f nfs-backup.yaml --dry-run
+pvectl get vms -o yaml | pvectl apply -f - --dry-run  # round-trip from get
+pvectl pull vm 100 | pvectl apply --yes   # pipe from pull
 ```
 
 > **Note:** Stdin mode requires `--yes` or `--dry-run` (interactive confirmation is not available when reading from pipe).
 
-**Update behavior:** Fetches current configuration, computes a diff, and shows what will change before applying. Readonly keys (e.g., `digest`, `vmid`, `template`) are automatically excluded from the diff. Disk size changes are detected automatically and use the Proxmox resize API (not config PUT which only updates metadata).
+**Update behavior:** Fetches current configuration, computes a diff, and shows what will change before applying. Readonly keys (e.g., `digest`, `vmid`, `template`) are automatically excluded from the diff. Disk size changes are detected automatically and use the Proxmox resize API (not config PUT which only updates metadata). The `status` section emitted by `get -o yaml` is informational and ignored on apply.
 
-**Create behavior:** When the VMID doesn't exist on the cluster, the resource is created. The manifest must include `metadata.node` to specify where to create it. If `metadata.vmid` is omitted, a new VMID is auto-assigned from the cluster via `/cluster/nextid` API and the source YAML file is updated with the assigned ID.
+**Create behavior:** When the VMID doesn't exist on the cluster, the resource is created. The manifest must include `metadata.node` to specify where to create it. If `metadata.vmid` is omitted, a new VMID is auto-assigned from the cluster via `/cluster/nextid` API and the source YAML file is updated with the assigned ID (single-document files only). Creating a Container requires `spec.general.ostemplate` — a create-only field that is ignored on update (so re-applying the same manifest stays idempotent). VM and container names must be unique cluster-wide; creating a guest with a name already in use fails with a clear error.
 
-See also: pull, edit, create, delete
+**Storage manifests:** Storage pools are a full manifest kind. Identity is `metadata.name` (storage pools are cluster-wide — `metadata.node` is not used), and `spec.type` is immutable after creation. Type-specific required fields are validated before any API call:
+
+| `spec.type` | Required fields |
+|-------------|-----------------|
+| `dir` | `path` |
+| `nfs` | `server`, `export` |
+| `cifs` | `server`, `share` |
+| `lvm` | `vgname` |
+| `lvmthin` | `vgname`, `thinpool` |
+| `zfspool` | `pool` |
+
+```yaml
+apiVersion: pvectl/v1
+kind: Storage
+metadata:
+  name: backup-nfs
+spec:
+  type: nfs
+  server: 10.0.0.5
+  export: /srv/backup
+  content: [backup]
+```
+
+> **Note:** Secret fields (passwords, encryption keys) are deliberately not representable in Storage manifests.
+
+Manifest format reference: [docs/manifest-schema.md](https://github.com/pwojcieszonek/pvectl/blob/main/docs/manifest-schema.md) (generated by `rake docs:schema`).
+
+See also: pull, get, edit, create, delete
 
 ## Snapshots & Backups
 

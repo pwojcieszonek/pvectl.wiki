@@ -39,11 +39,27 @@ For single-resource commands like `describe`, wide falls back to the standard ve
 
 Machine-readable JSON output. Collections render as arrays, single resources as objects. Pretty-printed.
 
+For **VMs, containers, and storage pools**, JSON output is an array of full kubectl-style objects (`apiVersion`/`kind`/`metadata`/`spec`/`status`):
+
 ```bash
 $ pvectl get vms -o json
 [
-  {"name": "web-01", "vmid": 100, "status": "running", "node": "pve1"},
-  {"name": "db-01", "vmid": 200, "status": "stopped", "node": "pve2"}
+  {
+    "apiVersion": "pvectl/v1",
+    "kind": "VirtualMachine",
+    "metadata": {"vmid": 100, "name": "web-01", "node": "pve1", "status": "running"},
+    "spec": {"hardware": {"cpu": {"cores": 4}}},
+    "status": {"phase": "running"}
+  }
+]
+```
+
+Other resource types render as flat key-value objects:
+
+```bash
+$ pvectl get nodes -o json
+[
+  {"name": "pve1", "status": "online", "cpu": "12%/16", "memory": "24.1/64.0 GB"}
 ]
 ```
 
@@ -51,23 +67,43 @@ Ideal for scripting with `jq`:
 
 ```bash
 # Names of running VMs
-pvectl get vms -o json | jq '.[] | select(.status=="running") | .name'
+pvectl get vms -o json | jq -r '.[] | select(.status.phase=="running") | .metadata.name'
 
 # VMID list for a script
-pvectl get vms -o json | jq -r '.[].vmid'
+pvectl get vms -o json | jq -r '.[].metadata.vmid'
 ```
 
 ## YAML (`-o yaml`)
 
 Config-file-style output. Nil values render as YAML null (`~`).
 
+For **VMs, containers, and storage pools**, YAML output is a multi-document stream (`---` separated) of full kubectl-style objects that pipes directly into `pvectl apply -f -`. The `status` section is informational and ignored by `apply`:
+
 ```
 $ pvectl get vms -o yaml
 ---
-- name: web-01
+apiVersion: pvectl/v1
+kind: VirtualMachine
+metadata:
   vmid: 100
-  status: running
+  name: web-01
   node: pve1
+  status: running
+spec:
+  hardware:
+    cpu:
+      cores: 4
+status:
+  phase: running
+```
+
+Other resource types render as a flat list:
+
+```
+$ pvectl get nodes -o yaml
+---
+- name: pve1
+  status: online
 ```
 
 ## Color Control & Piping
@@ -81,7 +117,8 @@ Priority: `--no-color` > `--color` > `NO_COLOR` env > TTY auto-detection.
 When piping, colors are auto-disabled (stdout is not a TTY). Use `--color` with `less -R` to preserve them:
 
 ```bash
-pvectl get vms --color | less -R            # force colors through pipe
-pvectl get vms -o json | jq '.[] | .name'   # JSON for scripting
-pvectl get vms -o yaml > snapshot.yaml      # YAML for config snapshots
+pvectl get vms --color | less -R                     # force colors through pipe
+pvectl get vms -o json | jq -r '.[].metadata.name'   # JSON for scripting
+pvectl get vms -o yaml > snapshot.yaml               # YAML manifests for apply -f
+pvectl get vms -o yaml | pvectl apply -f - --dry-run # round-trip into apply
 ```

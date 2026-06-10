@@ -265,7 +265,7 @@ Configure pvectl for multiple Proxmox clusters with kubeconfig-style context swi
 
 ## 8. GitOps-Style Configuration Management
 
-Use `pull` and `push` to manage VM/container configurations as YAML manifest files — version-controlled, reviewable, and reproducible.
+Use `pull` and `apply` to manage VM/container/storage configurations as YAML manifest files — version-controlled, reviewable, and reproducible. (`push` remains as a backward-compatible alias of `apply`.)
 
 1. **Export current configuration:**
    ```bash
@@ -273,6 +273,12 @@ Use `pull` and `push` to manage VM/container configurations as YAML manifest fil
    pvectl pull container --all -f ./manifests/
    ```
    This creates `vm-{vmid}.yaml` and `ct-{vmid}.yaml` files with structured, human-readable YAML.
+
+   Alternatively, `get -o yaml` emits full kubectl-style objects as a multi-document stream:
+   ```bash
+   pvectl get vms -o yaml > vms.yaml
+   ```
+   The extra `status` section is informational and ignored by `apply`.
 
 2. **Review and edit manifests** in your editor or IDE. Complex Proxmox values (network, disk, boot order) are parsed into structured YAML:
    ```yaml
@@ -295,40 +301,61 @@ Use `pull` and `push` to manage VM/container configurations as YAML manifest fil
 
 3. **Preview changes** before applying:
    ```bash
-   pvectl push vm -f ./manifests/ --dry-run
+   pvectl apply vm -f ./manifests/ --dry-run
    ```
 
 4. **Apply changes** with confirmation:
    ```bash
-   pvectl push vm -f ./manifests/
+   pvectl apply vm -f ./manifests/
    ```
    Shows a colored diff and prompts `Apply N change(s)? [y/N]`.
 
 5. **Automate with `--yes`** for CI/CD pipelines:
    ```bash
-   pvectl push -f ./manifests/ --yes
+   pvectl apply -f ./manifests/ --yes
    ```
 
-6. **Pipe directly** from pull to push:
+6. **Pipe directly** from pull or get into apply:
    ```bash
-   pvectl pull vm 100 | pvectl push --dry-run     # preview
-   pvectl pull vm 100 | pvectl push --yes          # apply immediately
+   pvectl pull vm 100 | pvectl apply --dry-run            # preview
+   pvectl pull vm 100 | pvectl apply --yes                # apply immediately
+   pvectl get vms -o yaml | pvectl apply -f - --dry-run   # round-trip from get
    ```
 
-8. **Filter by type** when a directory contains mixed manifests:
+7. **Filter by type** when a directory contains mixed manifests:
    ```bash
-   pvectl push vm -f ./manifests/      # only VirtualMachine manifests
-   pvectl push container -f ./manifests/  # only Container manifests
-   pvectl push -f ./manifests/         # all types
+   pvectl apply vm -f ./manifests/         # only VirtualMachine manifests
+   pvectl apply container -f ./manifests/  # only Container manifests
+   pvectl apply storage -f ./manifests/    # only Storage manifests
+   pvectl apply -f ./manifests/            # all types
    ```
 
-9. **Export selective resources** with selectors or specific IDs:
+8. **Export selective resources** with selectors or specific IDs:
    ```bash
    pvectl pull vm -l tags=prod -f ./prod-manifests/
    pvectl pull vm 100 101 -f ./manifests/
    ```
 
-> **Tip:** Combine with git to track configuration changes over time. The manifest format is designed to produce clean diffs.
+9. **Manage storage pools declaratively** — `kind: Storage` manifests create and update cluster-wide storage configuration (identity is `metadata.name`, `spec.type` is immutable):
+   ```yaml
+   # manifests/backup-nfs.yaml
+   apiVersion: pvectl/v1
+   kind: Storage
+   metadata:
+     name: backup-nfs
+   spec:
+     type: nfs
+     server: 10.0.0.5
+     export: /srv/backup
+     content: [backup]
+   ```
+   ```bash
+   pvectl apply -f manifests/backup-nfs.yaml
+   pvectl get storage -o yaml          # export full objects
+   pvectl delete storage backup-nfs --yes  # remove config (data stays on backend)
+   ```
+
+> **Tip:** Combine with git to track configuration changes over time. The manifest format is designed to produce clean diffs. The full schema reference lives at [docs/manifest-schema.md](https://github.com/pwojcieszonek/pvectl/blob/main/docs/manifest-schema.md).
 
 ---
 
